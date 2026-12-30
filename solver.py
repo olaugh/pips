@@ -221,7 +221,9 @@ class Solver:
                             r, c = adj
                         orient = Orientation.VERTICAL
 
-                    placement = PlacedDomino(domino, r, c, orient)
+                    first_pip = pip_at_cell if (r, c) == cell else pip_at_adj
+                    placement = PlacedDomino(domino, r, c, orient,
+                                             flipped=first_pip != domino.low)
                     new_state = SolverState(
                         placed=state.placed + [placement],
                         used_dominoes=state.used_dominoes | {domino},

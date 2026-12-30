@@ -86,6 +86,10 @@ def parse_nyt_puzzle(nyt_data: dict, difficulty: str = "easy") -> Puzzle:
         cell1 = tuple(placement[0])  # (row, col)
         cell2 = tuple(placement[1])  # (row, col)
 
+        # The NYT lists each domino's ends in the same order as its two cells
+        raw = puzzle_data["dominoes"][i]
+        pip_at = {cell1: raw[0], cell2: raw[1]}
+
         # Determine orientation
         if cell1[0] == cell2[0]:  # Same row = horizontal
             orientation = Orientation.HORIZONTAL
@@ -108,7 +112,8 @@ def parse_nyt_puzzle(nyt_data: dict, difficulty: str = "easy") -> Puzzle:
             domino=domino,
             row=row,
             col=col,
-            orientation=orientation
+            orientation=orientation,
+            flipped=pip_at[cell1] > pip_at[cell2]
         ))
 
     # Build puzzle name

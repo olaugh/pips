@@ -22,6 +22,12 @@ class PlacedDomino:
     row: int
     col: int
     orientation: Orientation
+    flipped: bool = False  # True: the high end is on the top/left cell
+
+    def pip_values(self) -> Tuple[int, int]:
+        """Pips on the two cells, in the same order as cells()."""
+        ends = (self.domino.low, self.domino.high)
+        return ends[::-1] if self.flipped else ends
 
     def cells(self) -> Tuple[Tuple[int, int], Tuple[int, int]]:
         """Return the two cells this domino occupies."""

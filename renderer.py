@@ -71,6 +71,13 @@ class PuzzleRenderer:
         9: [(0.25, 0.25), (0.5, 0.25), (0.75, 0.25), (0.25, 0.5), (0.5, 0.5), (0.75, 0.5), (0.25, 0.75), (0.5, 0.75), (0.75, 0.75)],
     }
 
+    def pip_positions(self, count: int, horizontal: bool):
+        """Pip layout for one half; a sideways domino is a quarter turn."""
+        positions = self.PIP_POSITIONS.get(count, [])
+        if horizontal:
+            return [(y, 1 - x) for x, y in positions]
+        return positions
+
     def __init__(self, puzzle: Puzzle):
         self.puzzle = puzzle
         self.pdf = FPDF(orientation='P', unit='mm', format='letter')
@@ -422,10 +429,11 @@ class PuzzleRenderer:
         self.pdf.ellipse(x - radius, y - radius, radius * 2, radius * 2, style='F')
 
     def draw_pips_in_cell(self, x: float, y: float, cell_size: float, pip_count: int,
-                          color: Tuple[int, int, int] = (40, 40, 40)):
+                          color: Tuple[int, int, int] = (40, 40, 40),
+                          horizontal: bool = False):
         """Draw pips for a value in a single cell (half of a domino)."""
         pip_radius = cell_size * 0.08
-        for px, py in self.PIP_POSITIONS.get(pip_count, []):
+        for px, py in self.pip_positions(pip_count, horizontal):
             pip_x = x + px * cell_size
             pip_y = y + py * cell_size
             self.draw_pip(pip_x, pip_y, pip_radius, color)
@@ -465,13 +473,13 @@ class PuzzleRenderer:
 
         # Draw pips on first half (low value)
         pip_radius = cell_size * 0.07
-        for px, py in self.PIP_POSITIONS.get(domino.low, []):
+        for px, py in self.pip_positions(domino.low, horizontal):
             pip_x = x + px * cell_size
             pip_y = y + py * cell_size
             self.draw_pip(pip_x, pip_y, pip_radius)
 
         # Draw pips on second half (high value)
-        for px, py in self.PIP_POSITIONS.get(domino.high, []):
+        for px, py in self.pip_positions(domino.high, horizontal):
             if horizontal:
                 pip_x = x + cell_size + px * cell_size
                 pip_y = y + py * cell_size
@@ -718,11 +726,12 @@ class PuzzleRenderer:
                 # Draw pips
                 x1 = x_start + c1 * cell_size
                 y1 = y_start + r1 * cell_size
-                self.draw_pips_in_cell(x1, y1, cell_size, placement.domino.low)
+                first_pips, second_pips = placement.pip_values()
+                self.draw_pips_in_cell(x1, y1, cell_size, first_pips, horizontal=r1 == r2)
 
                 x2 = x_start + c2 * cell_size
                 y2 = y_start + r2 * cell_size
-                self.draw_pips_in_cell(x2, y2, cell_size, placement.domino.high)
+                self.draw_pips_in_cell(x2, y2, cell_size, second_pips, horizontal=r1 == r2)
 
         # Collect all badge info first (for collision detection)
         all_cells_set = set(cell_region.keys())
@@ -744,7 +753,10 @@ class PuzzleRenderer:
                 else:
                     label = "<"
             elif region.constraint_type == ConstraintType.GREATER:
-                label = ">"
+                if region.target_value is not None:
+                    label = f"> {region.target_value}"
+                else:
+                    label = ">"
             elif region.constraint_type == ConstraintType.UNEQUAL:
                 label = "≠"
             else:

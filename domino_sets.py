@@ -15,8 +15,9 @@ class Domino:
     def __post_init__(self):
         # Ensure low <= high for canonical form
         if self.low > self.high:
-            object.__setattr__(self, 'low', self.high)
-            object.__setattr__(self, 'high', self.low)
+            low, high = self.high, self.low
+            object.__setattr__(self, 'low', low)
+            object.__setattr__(self, 'high', high)
 
     @property
     def pips(self) -> int:
